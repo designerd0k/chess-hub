@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Hub - العب الشطرنج أونلاين مجاناً</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0ea5e9',
+                        secondary: '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        .hidden-item {
+            display: none;
+        }
+        
+        .visible-item {
+            display: block;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #4ade80, #22c55e);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <div class="w-12 h-12 bg-gradient-to-r from-primary to-secondary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-chess-knight text-2xl text-white"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-primary">Chess Hub</h1>
+                </div>
+                
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <!-- User Menu -->
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 space-x-reverse p-2 rounded-lg bg-gray-100 border border-gray-300">
+                            <div class="w-8 h-8 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-white text-sm"></i>
+                            </div>
+                            <span class="text-gray-800" id="userName">ضيف</span>
+                            <span class="guest-badge bg-orange-500 text-white px-2 py-1 rounded-full text-xs">زائر</span>
+                            <i class="fas fa-chevron-down text-gray-600"></i>
+                        </button>
+                        <div class="absolute top-full right-0 mt-2 w-48 bg-white border border-gray-300 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
+                            <div class="p-4 border-b border-gray-300">
+                                <p class="text-gray-800 font-semibold" id="menuUserName">ضيف</p>
+                                <p class="text-gray-600 text-sm" id="menuUserStatus">زائر - العب مجاناً</p>
+                            </div>
+                            
+                            <!-- هذه العناصر تظهر فقط بعد التسجيل -->
+                            <div id="profileMenuItem" class="hidden-item">
+                                <a href="profile.html" class="w-full text-right p-3 hover:bg-gray-100 block">
+                                    <i class="fas fa-user mr-2"></i><span>الملف الشخصي</span>
+                                </a>
+                            </div>
+                            <div id="achievementsMenuItem" class="hidden-item">
+                                <a href="achievements.html" class="w-full text-right p-3 hover:bg-gray-100 block">
+                                    <i class="fas fa-trophy mr-2"></i><span>الإنجازات</span>
+                                </a>
+                            </div>
+                            <div id="historyMenuItem" class="hidden-item">
+                                <a href="history.html" class="w-full text-right p-3 hover:bg-gray-100 block">
+                                    <i class="fas fa-history mr-2"></i><span>سجل المباريات</span>
+                                </a>
+                            </div>
+                            
+                            <!-- زر التسجيل / تسجيل الدخول -->
+                            <div id="authButtons">
+                                <button onclick="showLoginModal()" class="w-full text-right p-3 hover:bg-gray-100">
+                                    <i class="fas fa-sign-in-alt mr-2"></i><span>تسجيل الدخول</span>
+                                </button>
+                                <button onclick="showRegisterModal()" class="w-full text-right p-3 hover:bg-gray-100">
+                                    <i class="fas fa-user-plus mr-2"></i><span>إنشاء حساب</span>
+                                </button>
+                            </div>
+                            
+                            <!-- زر تسجيل الخروج (يظهر بعد التسجيل) -->
+                            <div id="logoutButton" class="hidden-item">
+                                <button onclick="logout()" class="w-full text-right p-3 hover:bg-gray-100 text-red-500">
+                                    <i class="fas fa-sign-out-alt mr-2"></i><span>تسجيل الخروج</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">مرحباً بك في Chess Hub!</h2>
+            <p class="text-gray-600 text-lg">يمكنك اللعب كضيف الآن، أو إنشاء حساب للاستفادة من جميع الميزات</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <!-- Guest Play Card -->
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200 text-center">
+                <div class="w-16 h-16 mx-auto bg-gradient-to-r from-green-500 to-green-600 rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-chess-board text-white text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">العب كضيف</h3>
+                <p class="text-gray-600 mb-4">العب ضد الذكاء الاصطناعي مباشرة</p>
+                <button onclick="startGuestGame()" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg font-semibold transition-colors">
+                    <i class="fas fa-robot ml-2"></i>العب ضد AI
+                </button>
+            </div>
+
+            <!-- Register Benefits Card -->
+<div class="bg-white rounded-xl shadow-md p-6 text-center">
+    <i class="fas fa-crown text-4xl text-yellow-500 mb-4"></i>
+    <h3 class="text-xl font-bold mb-2">انضم الأن</h3>
+    <p class="text-gray-600 mb-6">استمتع بمزايا حصرية ومتعددة اللاعبين</p>
+
+    <div class="grid grid-cols-2 gap-3">
+        <!-- زر تسجيل الدخول -->
+        <button onclick="showLoginModal()" 
+            class="w-full bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg font-semibold transition-colors">
+            تسجيل الدخول
+        </button>
+
+        <!-- زر إنشاء حساب -->
+        <button onclick="showRegisterModal()" 
+            class="w-full bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-white py-2 rounded-lg font-semibold transition-colors">
+            إنشاء حساب
+        </button>
+    </div>
+</div>
+                <p class="text-gray-600 mb-4"></p>
+            </div>
+        </div>
+
+        <!-- Features Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 max-w-6xl mx-auto">
+            <div class="bg-white rounded-xl p-6 text-center">
+                <div class="w-12 h-12 mx-auto bg-blue-100 rounded-full flex items-center justify-center mb-3">
+                    <i class="fas fa-robot text-blue-600 text-xl"></i>
+                </div>
+                <h4 class="font-semibold text-gray-800 mb-2">ذكاء اصطناعي متقدم</h4>
+                <p class="text-gray-600 text-sm">العب ضد خصم ذكي يتكيف مع مستواك</p>
+            </div>
+            <div class="bg-white rounded-xl p-6 text-center">
+                <div class="w-12 h-12 mx-auto bg-green-100 rounded-full flex items-center justify-center mb-3">
+                    <i class="fas fa-trophy text-green-600 text-xl"></i>
+                </div>
+                <h4 class="font-semibold text-gray-800 mb-2">تتبع الإنجازات</h4>
+                <p class="text-gray-600 text-sm">احتفظ بسجل إنجازاتك وتقدمك</p>
+            </div>
+            <div class="bg-white rounded-xl p-6 text-center">
+                <div class="w-12 h-12 mx-auto bg-purple-100 rounded-full flex items-center justify-center mb-3">
+                    <i class="fas fa-users text-purple-600 text-xl"></i>
+                </div>
+                <h4 class="font-semibold text-gray-800 mb-2">اللعب مع الأصدقاء</h4>
+                <p class="text-gray-600 text-sm">تحدى أصدقاءك وتنافس معهم</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold text-primary mb-4">تسجيل الدخول</h3>
+            <form id="loginForm">
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">البريد الإلكتروني</label>
+                    <input type="email" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">كلمة المرور</label>
+                    <input type="password" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+                <button type="button" onclick="handleLogin()" class="w-full bg-primary hover:bg-blue-700 text-white py-2 rounded-lg font-semibold transition-colors">
+                    تسجيل الدخول
+                </button>
+            </form>
+            <button onclick="hideModal('loginModal')" class="w-full bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg font-semibold transition-colors mt-3">
+                إلغاء
+            </button>
+        </div>
+    </div>
+
+    <!-- Register Modal -->
+    <div id="registerModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold text-primary mb-4">إنشاء حساب جديد</h3>
+            <form id="registerForm">
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">الاسم الكامل</label>
+                    <input type="text" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">البريد الإلكتروني</label>
+                    <input type="email" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">كلمة المرور</label>
+                    <input type="password" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">تأكيد كلمة المرور</label>
+                    <input type="password" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" required>
+                </div>
+                <button type="button" onclick="handleRegister()" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg font-semibold transition-colors">
+                    إنشاء حساب
+                </button>
+            </form>
+            <button onclick="hideModal('registerModal')" class="w-full bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg font-semibold transition-colors mt-3">
+                إلغاء
+            </button>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification hidden">
+        <div class="flex items-center">
+            <i class="fas fa-check-circle text-xl mr-2"></i>
+            <span id="notificationMessage"></span>
+        </div>
+    </div>
+
+    <script>
+        // حالة المستخدم
+        let userState = {
+            isLoggedIn: false,
+            userData: null
+        };
+
+        // تحميل حالة المستخدم من localStorage
+        function loadUserState() {
+            const savedState = localStorage.getItem('userState');
+            if (savedState) {
+                userState = JSON.parse(savedState);
+                updateUI();
+            }
+        }
+
+        // حفظ حالة المستخدم في localStorage
+        function saveUserState() {
+            localStorage.setItem('userState', JSON.stringify(userState));
+        }
+
+        // تحديث واجهة المستخدم بناءً على حالة التسجيل
+        function updateUI() {
+            const profileMenuItem = document.getElementById('profileMenuItem');
+            const achievementsMenuItem = document.getElementById('achievementsMenuItem');
+            const historyMenuItem = document.getElementById('historyMenuItem');
+            const authButtons = document.getElementById('authButtons');
+            const logoutButton = document.getElementById('logoutButton');
+            const userName = document.getElementById('userName');
+            const menuUserName = document.getElementById('menuUserName');
+            const menuUserStatus = document.getElementById('menuUserStatus');
+
+            if (userState.isLoggedIn) {
+                // إذا كان مسجلاً
+                profileMenuItem.classList.remove('hidden-item');
+                achievementsMenuItem.classList.remove('hidden-item');
+                historyMenuItem.classList.remove('hidden-item');
+                authButtons.classList.add('hidden-item');
+                logoutButton.classList.remove('hidden-item');
+                
+                userName.textContent = userState.userData.name;
+                menuUserName.textContent = userState.userData.name;
+                menuUserStatus.textContent = userState.userData.email;
+            } else {
+                // إذا كان ضيفاً
+                profileMenuItem.classList.add('hidden-item');
+                achievementsMenuItem.classList.add('hidden-item');
+                historyMenuItem.classList.add('hidden-item');
+                authButtons.classList.remove('hidden-item');
+                logoutButton.classList.add('hidden-item');
+                
+                userName.textContent = 'ضيف';
+                menuUserName.textContent = 'ضيف';
+                menuUserStatus.textContent = 'زائر - العب مجاناً';
+            }
+        }
+
+        // بدء اللعب كضيف ضد الذكاء الاصطناعي
+        function startGuestGame() {
+            // توجيه إلى صفحة اللعب ضد الذكاء الاصطناعي
+            window.location.href = 'ai.html';
+        }
+
+        // معالجة تسجيل الدخول
+        function handleLogin() {
+            const form = document.getElementById('loginForm');
+            const email = form.querySelector('input[type="email"]').value;
+            const password = form.querySelector('input[type="password"]').value;
+            
+            if (!email || !password) {
+                showNotification('يرجى ملء جميع الحقول');
+                return;
+            }
+            
+            // محاكاة عملية تسجيل الدخول الناجحة
+            userState = {
+                isLoggedIn: true,
+                userData: {
+                    name: 'محمد أحمد',
+                    email: email,
+                    rating: 1560
+                }
+            };
+            
+            saveUserState();
+            updateUI();
+            hideModal('loginModal');
+            
+            // عرض رسالة ترحيبية
+            showNotification('مرحباً بعودتك! يتم توجيهك إلى اللعبة...');
+            
+            // التوجيه إلى chess-hub.html بعد ثانيتين
+            setTimeout(() => {
+                window.location.href = 'chess-hub.html';
+            }, 2000);
+        }
+
+        // معالجة التسجيل
+        function handleRegister() {
+            const form = document.getElementById('registerForm');
+            const name = form.querySelector('input[type="text"]').value;
+            const email = form.querySelector('input[type="email"]').value;
+            const password = form.querySelectorAll('input[type="password"]')[0].value;
+            const confirmPassword = form.querySelectorAll('input[type="password"]')[1].value;
+            
+            if (!name || !email || !password || !confirmPassword) {
+                showNotification('يرجى ملء جميع الحقول');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showNotification('كلمات المرور غير متطابقة');
+                return;
+            }
+            
+            // محاكاة عملية التسجيل الناجحة
+            userState = {
+                isLoggedIn: true,
+                userData: {
+                    name: name,
+                    email: email,
+                    rating: 1200
+                }
+            };
+            
+            saveUserState();
+            updateUI();
+            hideModal('registerModal');
+            
+            // عرض رسالة ترحيبية
+            showNotification('تم إنشاء الحساب بنجاح! يتم توجيهك إلى اللعبة...');
+
+            // التوجيه إلى chess-hub.html بعد ثانيتين
+            setTimeout(() => {
+                window.location.href = 'chess-hub.html';
+            }, 2000);
+        }
+
+        // تسجيل الخروج
+        function logout() {
+            userState = {
+                isLoggedIn: false,
+                userData: null
+            };
+            
+            saveUserState();
+            updateUI();
+            showNotification('تم تسجيل الخروج بنجاح');
+        }
+
+        // إظهار وإخفاء النوافذ
+        function showLoginModal() {
+            document.getElementById('loginModal').classList.remove('hidden');
+        }
+
+        function showRegisterModal() {
+            document.getElementById('registerModal').classList.remove('hidden');
+        }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // إظهار الإشعارات
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            const messageElement = document.getElementById('notificationMessage');
+            
+            messageElement.textContent = message;
+            notification.classList.remove('hidden');
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    notification.classList.add('hidden');
+                }, 300);
+            }, 3000);
+        }
+
+        // تهيئة الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserState();
+            updateUI();
+        });
+
+        // إغلاق النوافذ عند النقر خارجها
+        window.onclick = function(event) {
+            if (event.target.id === 'loginModal') {
+                hideModal('loginModal');
+            }
+            if (event.target.id === 'registerModal') {
+                hideModal('registerModal');
+            }
+        }
+    </script>
+</body>
+</html>
